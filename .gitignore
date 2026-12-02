@@ -1,0 +1,9 @@
+backend/venv/
+backend/.env
+backend/storage_local/
+backend/certs/
+backend/sample_docs/
+__pycache__/
+frontend/node_modules/
+frontend/dist/
+frontend/.env
