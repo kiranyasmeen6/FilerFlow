@@ -7,3 +7,26 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 frontend/.env
+
+# Secrets and keys
+.env
+*.env
+!.env.example
+*.pem
+*.key
+certs/
+# Python / Node
+venv/
+.venv/
+__pycache__/
+node_modules/
+dist/
+# Logs, local storage, databases
+*.log
+uploads/
+storage_local/
+*.db
+*.sqlite
+*.sqlite3
+# Local backups
+_backup_*/

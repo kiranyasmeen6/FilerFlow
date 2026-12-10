@@ -5,13 +5,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text, update
 
-from . import models  # noqa: F401  (registers tables)
+from . import consultant_models, models  # noqa: F401  (registers tables)
 from .config import get_settings
 from .crypto import _key
 from .database import Base, SessionLocal, engine
 from .models import FinancialDocument, ProcessingStatus
 from .ocr.reader import tesseract_version
-from .routers import admin, auth, documents, profile, workspaces
+from .routers import admin, auth, consultants, documents, profile, tax_return, workspaces
+from .tax.fbr_demo import seed_fbr_demo
+from .tax.rules_seed import seed_tax_rules
 from .storage import get_storage
 
 settings = get_settings()
@@ -29,6 +31,10 @@ async def lifespan(app: FastAPI):
                    .values(processing_status=ProcessingStatus.FAILED,
                            extraction_summary={"error": "Reading was interrupted because the server restarted. Press Retry."}))
         db.commit()
+        added = seed_tax_rules(db)  # official salaried slabs for Tax Year 2026 and 2027 (stored as data)
+        if added:
+            log.info("Added %s tax rule set(s)", added)
+        seed_fbr_demo(db)  # simulated FBR withholding data for the demo CNICs
     try:
         get_storage().ensure_ready()
         log.info("Storage ready (%s)", settings.storage_backend)
@@ -39,8 +45,8 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title=settings.app_name, version="0.3.0", lifespan=lifespan,
-              description="FilerFlow 30% milestone API: accounts, tax-year workspaces, encrypted document vault, OCR.")
+app = FastAPI(title=settings.app_name, version="0.4.0", lifespan=lifespan,
+              description="FilerFlow API: accounts, tax-year workspaces, encrypted document vault, OCR, salaried tax return (114(1)) with wealth reconciliation.")
 
 app.add_middleware(
     CORSMiddleware,
@@ -62,7 +68,8 @@ async def security_headers(request, call_next):
     return response
 
 
-for r in (auth.router, profile.router, workspaces.router, documents.router, admin.router):
+for r in (auth.router, profile.router, workspaces.router, documents.router, tax_return.router, admin.router,
+          consultants.me_router, consultants.public_router, consultants.admin_router):
     app.include_router(r)
 
 

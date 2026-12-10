@@ -2,7 +2,7 @@
 
 AI-assisted income tax return preparation for Pakistani taxpayers (FBR IRIS). This milestone delivers:
 
-1. **Accounts and roles**: register / login with JWT, roles Taxpayer, Consultant, Admin; taxpayer profile (CNIC/NTN, category).
+1. **Accounts and roles**: register / login with JWT, forgot-password reset link (email or demo mode), roles Taxpayer, Consultant, Admin; taxpayer profile (CNIC/NTN, category).
 2. **Tax-year workspaces**: one per tax year (2026, 2027 and later years).
 3. **Secure document vault**: upload validation (real file type and size), **AES-256-GCM encryption in the app before storage**
    in Supabase Storage, TLS to Supabase, **SHA-256 fingerprint** with a ledger entry ready for the blockchain milestone,
@@ -43,13 +43,13 @@ FilerFlow/
         ├── pages/            Login, Register, Dashboard, Workspace, DocumentReview, Profile, Consultant, Admin, Help
         ├── components/       Layout (header, menu, text-size control), shared UI pieces
         ├── api.js            calls to the backend with the JWT
-        └── styles.css        portal-style theme
+        └── styles.css        IRIS-style blue theme
 ```
 
 ## Data model used (from ERD v2.1)
 
 `User`, `TaxpayerProfile`, `ConsultantProfile`, `TaxYearWorkspace`, `FinancialDocument`, `ExtractedFinancialRecord`,
-`DocumentLedgerEntry`, `IntegrityCheck`, `AuditEvent` (9 of 26 entities; the rest arrive with their modules).
+`DocumentLedgerEntry`, `IntegrityCheck`, `AuditEvent` (9 of 26 entities, plus a `password_reset_tokens` support table; the rest arrive with their modules).
 Two implementation details not drawn in the ERD: `users.password_hash` (local login) and
 `financial_documents.extraction_summary` (JSONB with detected type, key fields, warnings and OCR text for the review page).
 
@@ -70,6 +70,6 @@ to match.
 - Password-protected PDFs must be re-saved without the password first.
 - Urdu text is not read (English OCR model only). Install the `urd` Tesseract language pack in a later milestone if needed.
 - OCR runs one document at a time inside the API process. A job queue (Celery/RQ) is the next step for many users.
-- Blockchain recording, tax calculation, wealth reconciliation, consultant review, payments and password-reset email are later milestones.
-- The look is inspired by government e-filing portals for familiarity, but it uses its own name and logo and states that it is
-  not affiliated with FBR.
+- Blockchain recording, tax calculation, wealth reconciliation, consultant review, and payments are later milestones.
+- The look (blue theme, header, left menu, forms) is inspired by the IRIS portal for familiarity, but it uses
+  FilerFlow's own name and logo, not FBR's emblem.

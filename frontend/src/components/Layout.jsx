@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { LangSwitch, useLang } from '../i18n'
 
-const ROLE_LABEL = { TAXPAYER: 'Taxpayer', CONSULTANT: 'Tax Consultant', ADMIN: 'Administrator' }
+const ROLE_LABEL = { TAXPAYER: ['Taxpayer', 'ٹیکس دہندہ'], CONSULTANT: ['Tax Consultant', 'ٹیکس کنسلٹنٹ'], ADMIN: ['Administrator', 'ایڈمنسٹریٹر'] }
 const SIZES = [1, 1.15, 1.3]
 
 // FilerFlow's own emblem: a round seal (gold ring, blue centre) with a document and tick.
@@ -21,18 +22,20 @@ export function Logo({ size = 48 }) {
 }
 
 export function Brand() {
+  const { t } = useLang()
   return (
     <div className="brand">
       <Logo />
       <div>
         <div className="brand-name">Filer<span>Flow</span></div>
-        <div className="brand-tag">Income Tax Return Preparation Assistant</div>
+        <div className="brand-tag">{t('Income Tax Return Preparation Assistant', 'انکم ٹیکس ریٹرن کی تیاری میں مددگار')}</div>
       </div>
     </div>
   )
 }
 
 export function TextSize() {
+  const { t } = useLang()
   const [size, setSize] = useState(() => Number(localStorage.getItem('ff_text') || 1))
   useEffect(() => {
     document.documentElement.style.setProperty('--text-scale', size)
@@ -40,7 +43,7 @@ export function TextSize() {
   }, [size])
   return (
     <div className="text-size" aria-label="Text size">
-      <span>Text size</span>
+      <span>{t('Text size', 'حروف کا سائز')}</span>
       {SIZES.map((s, i) => (
         <button key={s} className={s === size ? 'active' : ''} onClick={() => setSize(s)} style={{ fontSize: `${12 + i * 3}px` }}
           aria-label={['Normal', 'Large', 'Extra large'][i]}>A</button>
@@ -50,11 +53,12 @@ export function TextSize() {
 }
 
 export function Footer() {
+  const { t } = useLang()
   return (
     <footer className="footer">
       <span>© {new Date().getFullYear()} FilerFlow</span>
       <span className="footer-sep">|</span>
-      <span>Income Tax Return Preparation Assistant</span>
+      <span>{t('Income Tax Return Preparation Assistant', 'انکم ٹیکس ریٹرن کی تیاری میں مددگار')}</span>
     </footer>
   )
 }
@@ -63,13 +67,16 @@ export default function Layout({ children }) {
   const { me, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const { t, lang } = useLang()
   const role = me.user.role
   const tin = me.taxpayer_profile?.taxpayer_identification_number
 
   const menu = [
-    { to: '/', label: role === 'TAXPAYER' ? 'My Tax Years' : role === 'ADMIN' ? 'Admin Dashboard' : 'Consultant Home', icon: '▦' },
-    { to: '/profile', label: 'My Profile', icon: '☺' },
-    { to: '/help', label: 'Help & Guide', icon: '?' },
+    { to: '/', label: role === 'TAXPAYER' ? t('My Tax Years', 'میرے ٹیکس سال') : role === 'ADMIN' ? t('Admin Dashboard', 'ایڈمن ڈیش بورڈ') : t('Consultant Home', 'کنسلٹنٹ ہوم'), icon: '▦' },
+    ...(role === 'CONSULTANT' ? [{ to: '/verification', label: t('My Verification', 'میری تصدیق'), icon: '✔' }] : []),
+    ...(role !== 'CONSULTANT' ? [{ to: '/consultants', label: t('Verified Consultants', 'تصدیق شدہ کنسلٹنٹس'), icon: '✔' }] : []),
+    { to: '/profile', label: t('My Profile', 'میری پروفائل'), icon: '☺' },
+    { to: '/help', label: t('Help & Guide', 'مدد اور رہنمائی'), icon: '?' },
   ]
 
   return (
@@ -78,34 +85,27 @@ export default function Layout({ children }) {
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">☰</button>
         <Brand />
         <div className="topbar-right">
+          <LangSwitch />
           <TextSize />
           <div className="user-box">
             <div className="user-name">{me.user.full_name}</div>
-            <div className="user-meta">{ROLE_LABEL[role]}{tin ? ` · ${tin}` : ''}</div>
+            <div className="user-meta">{t(...(ROLE_LABEL[role] || [role]))}{tin ? <> · <bdi dir="ltr">{tin}</bdi></> : ''}</div>
           </div>
-          <button className="btn btn-logout" onClick={async () => { await logout(); navigate('/login') }}>Logout</button>
+          <button className="btn btn-logout" onClick={async () => { await logout(); navigate('/login') }}>{t('Logout', 'لاگ آؤٹ')}</button>
         </div>
       </header>
       <div className="subbar">
-        <span>Welcome, <b>{me.user.full_name}</b></span>
-        <span className="subbar-date">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+        <span>{t('Welcome', 'خوش آمدید')}, <b>{me.user.full_name}</b></span>
+        <span className="subbar-date">{new Date().toLocaleDateString(lang === 'ur' ? 'ur-PK' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
       </div>
       <div className="shell">
         <nav className={`sidebar ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}>
-          <div className="sidebar-title">Menu</div>
+          <div className="sidebar-title">{t('Menu', 'مینو')}</div>
           {menu.map((m) => (
             <NavLink key={m.to} to={m.to} end className={({ isActive }) => `side-link ${isActive ? 'active' : ''}`}>
               <span className="side-icon">{m.icon}</span>{m.label}
             </NavLink>
           ))}
-          {role === 'TAXPAYER' && (
-            <div className="side-soon">
-              <div className="sidebar-title">Coming in next release</div>
-              <div className="side-link disabled"><span className="side-icon">∑</span>Tax Calculation</div>
-              <div className="side-link disabled"><span className="side-icon">⚖</span>Wealth Statement</div>
-              <div className="side-link disabled"><span className="side-icon">✉</span>Consultant Review</div>
-            </div>
-          )}
         </nav>
         <main className="content">{children}</main>
       </div>

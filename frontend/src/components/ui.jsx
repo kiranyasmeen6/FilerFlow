@@ -1,8 +1,9 @@
+import { useLang } from '../i18n'
 export const STATUS_TEXT = {
   UPLOADED: ['Uploaded', 'grey'],
   PROCESSING: ['Reading document...', 'blue'],
-  AWAITING_REVIEW: ['Please check values', 'amber'],
-  REVIEWED: ['Checked', 'green'],
+  AWAITING_REVIEW: ['Read (worth a look)', 'blue'],
+  REVIEWED: ['Read and checked ✓', 'green'],
   FAILED: ['Could not read', 'red'],
 }
 
@@ -44,7 +45,8 @@ export function Panel({ title, actions, children, className = '' }) {
 }
 
 export function Steps({ current }) {
-  const steps = ['Open a tax year', 'Upload documents', 'Check the values', 'Calculate tax (coming soon)']
+  const { t } = useLang()
+  const steps = [t('Open a tax year', 'ٹیکس سال کھولیں'), t('Upload documents', 'دستاویزات اپ لوڈ کریں'), t('FilerFlow reads, calculates and reconciles', 'فائلر فلو پڑھتا، حساب لگاتا اور ملاتا ہے'), t('Form 114(1) for IRIS', 'IRIS کے لیے فارم 114(1)')]
   return (
     <ol className="steps">
       {steps.map((s, i) => (
@@ -57,13 +59,14 @@ export function Steps({ current }) {
   )
 }
 
-export function FormRow({ label, hint, children, required }) {
+export function FormRow({ label, hint, children, required, error }) {
   return (
     <div className="form-row">
       <label className="form-label">{label}{required && <span className="req"> *</span>}</label>
       <div className="form-field">
         {children}
         {hint && <div className="hint">{hint}</div>}
+        {error && <div className="field-error" role="alert">⚠ {error}</div>}
       </div>
     </div>
   )

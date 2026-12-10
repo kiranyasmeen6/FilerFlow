@@ -10,6 +10,13 @@ import Profile from './pages/Profile'
 import ConsultantHome from './pages/ConsultantHome'
 import AdminHome from './pages/AdminHome'
 import Help from './pages/Help'
+import TaxReturn from './pages/TaxReturn'
+import Form114 from './pages/Form114'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
+import ConsultantVerification from './pages/ConsultantVerification'
+import AdminConsultantReview from './pages/AdminConsultants'
+import Consultants, { ConsultantPublicPage } from './pages/Consultants'
 
 function Protected({ roles, children }) {
   const { me, loading } = useAuth()
@@ -32,9 +39,17 @@ export default function App() {
     <Routes>
       <Route path="/login" element={me ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/register" element={me ? <Navigate to="/" replace /> : <Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/" element={<Protected><Home /></Protected>} />
       <Route path="/tax-year/:workspaceId" element={<Protected roles={['TAXPAYER']}><Workspace /></Protected>} />
+      <Route path="/tax-year/:workspaceId/return" element={<Protected roles={['TAXPAYER']}><TaxReturn /></Protected>} />
+      <Route path="/return/:returnId" element={<Protected roles={['TAXPAYER']}><Form114 /></Protected>} />
       <Route path="/document/:documentId" element={<Protected roles={['TAXPAYER']}><DocumentReview /></Protected>} />
+      <Route path="/verification" element={<Protected roles={['CONSULTANT']}><ConsultantVerification /></Protected>} />
+      <Route path="/consultants" element={<Protected><Consultants /></Protected>} />
+      <Route path="/consultants/:consultantId" element={<Protected><ConsultantPublicPage /></Protected>} />
+      <Route path="/admin/consultants/:userId" element={<Protected roles={['ADMIN']}><AdminConsultantReview /></Protected>} />
       <Route path="/profile" element={<Protected><Profile /></Protected>} />
       <Route path="/help" element={<Protected><Help /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />

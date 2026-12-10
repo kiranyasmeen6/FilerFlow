@@ -72,6 +72,57 @@ PAKISTAN_BANKS = [
 ]
 
 
+# 4-letter bank code inside a Pakistani IBAN (PKkk BBBB ...): the most reliable way to know the bank
+IBAN_BANK_CODES = {
+    "HABB": "Habib Bank Limited (HBL)", "UNIL": "United Bank Limited (UBL)", "MUCB": "MCB Bank",
+    "ABPA": "Allied Bank Limited (ABL)", "ALFH": "Bank Alfalah", "MEZN": "Meezan Bank",
+    "NBPA": "National Bank of Pakistan (NBP)", "SCBL": "Standard Chartered", "FAYS": "Faysal Bank",
+    "ASCM": "Askari Bank", "BAHL": "Bank AL Habib", "MPBL": "Habib Metropolitan Bank", "JSBL": "JS Bank",
+    "SONE": "Soneri Bank", "DUIB": "Dubai Islamic Bank", "BKIP": "BankIslami", "BPUN": "Bank of Punjab (BOP)",
+    "KHYB": "Bank of Khyber", "SIND": "Sindh Bank", "SAUD": "Silkbank", "SUMB": "Summit Bank",
+    "AIIN": "Al Baraka Bank", "MCIB": "MCB Islamic Bank", "FWOM": "First Women Bank", "SAMB": "Samba Bank",
+    "ZTBL": "Zarai Taraqiati Bank", "CITI": "Citibank", "JCMA": "JazzCash", "TMFB": "Easypaisa",
+    "SADA": "SadaPay", "NAYA": "NayaPay",
+}
+BANK_DOMAINS = {
+    "hbl.com": "Habib Bank Limited (HBL)", "ubldigital.com": "United Bank Limited (UBL)", "ubl.com.pk": "United Bank Limited (UBL)",
+    "mcb.com.pk": "MCB Bank", "abl.com": "Allied Bank Limited (ABL)", "bankalfalah.com": "Bank Alfalah",
+    "meezanbank.com": "Meezan Bank", "nbp.com.pk": "National Bank of Pakistan (NBP)", "sc.com": "Standard Chartered",
+    "faysalbank.com": "Faysal Bank", "askaribank.com": "Askari Bank", "bankalhabib.com": "Bank AL Habib",
+    "habibmetro.com": "Habib Metropolitan Bank", "jsbl.com": "JS Bank", "soneribank.com": "Soneri Bank",
+    "dibpak.com": "Dubai Islamic Bank", "bankislami.com.pk": "BankIslami", "bop.com.pk": "Bank of Punjab (BOP)",
+    "jazzcash.com.pk": "JazzCash", "easypaisa.com.pk": "Easypaisa",
+}
+
+
+def detect_bank(lines: list[str]) -> str | None:
+    text = "\n".join(lines)
+    # 1. the account holder's own IBAN, normally printed near the top
+    for chunk in (text[:4000], text):
+        m = IBAN.search(chunk)
+        if m:
+            code = re.sub(r"\s", "", m.group(0)).upper()[4:8]
+            if code in IBAN_BANK_CODES:
+                return IBAN_BANK_CODES[code]
+    low = text.lower()
+    # 2. the bank's website in the header/footer
+    for domain, name in BANK_DOMAINS.items():
+        if re.search(r"(?<![a-z0-9])" + re.escape(domain), low):
+            return name
+    # 3. bank names: the statement header counts more than mentions inside transaction descriptions
+    #    (ties go to the name printed first, which is normally the statement's own bank)
+    header = "\n".join(lines[:10]).lower()
+    best, best_key = None, None
+    for name, rx in PAKISTAN_BANKS:
+        first = re.search(rx, low)
+        if not first:
+            continue
+        key = (5 * len(re.findall(rx, header)) + len(re.findall(rx, low)), -first.start())
+        if best_key is None or key > best_key:
+            best, best_key = name, key
+    return best
+
+
 # ------------------------------------------------------------------ helpers
 def parse_amount(s: str) -> Decimal | None:
     s = s.strip()
@@ -117,6 +168,21 @@ def find_date(text: str) -> tuple[date | None, re.Match | None]:
             if dt and (best is None or m.start() < best[1].start()):
                 best = (dt, m)
     return (best[0], best[1]) if best else (None, None)
+
+
+def blank_dates(text: str) -> str:
+    """Replace every date with spaces (same length) so its digits are not read as amounts."""
+    for rx, _ in DATE_PATTERNS:
+        text = rx.sub(lambda m: " " * len(m.group(0)), text)
+    return text
+
+
+LAW_REF = re.compile(r"\b(?:section|sec\.?|u/s|clause|rule|sro)\s*\d+[A-Z]{0,3}(?:\s*\(\s*\w+\s*\))*", re.I)
+
+
+def blank_refs(text: str) -> str:
+    """Hide dates and law references ("section 149", "u/s 236(1)") so their numbers are not read as amounts."""
+    return LAW_REF.sub(lambda m: " " * len(m.group(0)), blank_dates(text))
 
 
 def find_month_year(text: str) -> date | None:
@@ -178,7 +244,7 @@ def find_labeled_amount(lines: list[str], label_rx: str, used: set) -> tuple[Dec
         for m in rx.finditer(line):
             if (i, m.start()) in used:
                 continue
-            rest = line[m.end():]
+            rest = blank_refs(line[m.end():])  # "as on Jun 30, 2025" / "section 149" must not give an amount
             nxt_label = re.search(r"[A-Za-z]{3,}.*?\d", rest)
             found = amounts_in(rest, loose=True)
             if found:
@@ -190,8 +256,9 @@ def find_labeled_amount(lines: list[str], label_rx: str, used: set) -> tuple[Dec
                     used.add((i, m.start()))
                     return v, line.strip(), 1.0
             elif not nxt_label and i + 1 < len(lines):
-                found = amounts_in(lines[i + 1], loose=True)
-                if found and len(re.sub(r"[\d,.\sRrSsPpKk:]", "", lines[i + 1])) < 4:
+                nxt = blank_refs(lines[i + 1])
+                found = amounts_in(nxt, loose=True)
+                if found and len(re.sub(r"[\d,.\sRrSsPpKk:]", "", nxt)) < 4:
                     used.add((i, m.start()))
                     return found[0][0], f"{line.strip()} {lines[i + 1].strip()}", 0.85
     return None
@@ -342,8 +409,7 @@ def tags_for(desc: str, direction: str) -> list[str]:
 def _bank_header(lines: list[str], res: ParseResult):
     text = "\n".join(lines[:60])
     f = res.fields
-    low = "\n".join(lines).lower()
-    f["bank_name"] = next((name for name, rx in PAKISTAN_BANKS if re.search(rx, low)), None)
+    f["bank_name"] = detect_bank(lines)
     f["account_title"] = find_text_field(lines[:60], r"account\s*title|title\s*of\s*account|account\s*name|customer\s*name")
     acc = find_text_field(lines[:60], r"account\s*(no\.?|number|#)|a/c\s*(no\.?|#)", 40)
     if acc:

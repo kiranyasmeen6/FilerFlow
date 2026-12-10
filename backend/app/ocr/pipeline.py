@@ -10,6 +10,7 @@ from decimal import Decimal
 from sqlalchemy import delete
 
 from ..audit import log_event
+from ..config import get_settings
 from ..crypto import decrypt_bytes
 from ..database import SessionLocal
 from ..models import ExtractedFinancialRecord, FinancialDocument, ProcessingStatus, RecordVerification
@@ -58,14 +59,24 @@ def process_document(document_id: uuid.UUID, original: bytes | None = None):
                 ExtractedFinancialRecord.document_id == doc.document_id,
                 ExtractedFinancialRecord.extracted_data["source"].astext.is_distinct_from("manual_entry")))
             currency = result.fields.get("currency") or "PKR"
+            threshold = get_settings().auto_accept_confidence
+            unsure = 0
             for r in result.records:
+                conf = round(min(1.0, read.confidence * r.confidence), 4)
+                ok = conf >= threshold
+                unsure += not ok
                 db.add(ExtractedFinancialRecord(
                     document_id=doc.document_id, workspace_id=doc.workspace_id, record_date=r.record_date,
                     description=r.description, amount=r.amount, currency=currency,
-                    extracted_data={"source": "extraction", "document_type": chosen, **r.data},
-                    extraction_confidence=Decimal(str(round(min(1.0, read.confidence * r.confidence), 4))),
-                    verification_status=RecordVerification.UNVERIFIED,
+                    extracted_data={"source": "extraction", "document_type": chosen, "auto_verified": ok, **r.data},
+                    extraction_confidence=Decimal(str(conf)),
+                    verification_status=RecordVerification.VERIFIED if ok else RecordVerification.UNVERIFIED,
                 ))
+            # automatic check: confident values that pass the document's own sums need no human check
+            problems = list(result.warnings)
+            if unsure:
+                problems.append(f"{unsure} value(s) were hard to read.")
+            auto_ok = bool(result.records) and not problems
             if doc.document_type == "AUTO":
                 doc.document_type = chosen
             doc.extraction_summary = {
@@ -80,10 +91,13 @@ def process_document(document_id: uuid.UUID, original: bytes | None = None):
                 "warnings": result.warnings,
                 "record_count": len(result.records),
                 "text_excerpt": read.text[:20000],
+                "auto_check": {"passed": auto_ok, "problems": problems, "threshold": threshold},
             }
-            doc.processing_status = ProcessingStatus.AWAITING_REVIEW
+            # values are used for the return either way; AWAITING_REVIEW only means "worth a look"
+            doc.processing_status = ProcessingStatus.REVIEWED if auto_ok else ProcessingStatus.AWAITING_REVIEW
             log_event(db, None, "EXTRACTION_COMPLETED", "FinancialDocument", doc.document_id,
-                      f"{len(result.records)} values extracted ({read.method}, type {chosen})")
+                      f"{len(result.records)} values extracted ({read.method}, type {chosen}); automatic check "
+                      f"{'passed' if auto_ok else 'found: ' + '; '.join(problems)[:300]}")
             db.commit()
         except Exception as e:
             db.rollback()

@@ -243,3 +243,117 @@ class AuditEvent(Base):
     entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     event_description: Mapped[str] = mapped_column(Text)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PasswordResetToken(Base):
+    """One-time "forgot password" token. Only its SHA-256 hash is stored; it expires after a few minutes."""
+    __tablename__ = "password_reset_tokens"
+
+    token_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# ---------------------------------------------------------------- 4. tax rules and prepared returns (M4/M5)
+class RuleSetStatus(str, enum.Enum):
+    DRAFT = "DRAFT"
+    APPROVED = "APPROVED"
+    RETIRED = "RETIRED"
+
+
+class ReturnStatus(str, enum.Enum):
+    # SRDS lifecycle: DRAFT -> PROCESSING -> VALIDATED -> READY_FOR_APPROVAL -> APPROVED.
+    # This milestone uses DRAFT (open issues) and VALIDATED (all checks passed, unreconciled amount is zero).
+    DRAFT = "DRAFT"
+    PROCESSING = "PROCESSING"
+    VALIDATED = "VALIDATED"
+    READY_FOR_APPROVAL = "READY_FOR_APPROVAL"
+    APPROVED = "APPROVED"
+
+
+class TaxRuleSet(Base):
+    """Versioned tax rules for one tax year and taxpayer category. Rules are data, never code."""
+    __tablename__ = "tax_rule_sets"
+    __table_args__ = (UniqueConstraint("tax_year", "taxpayer_category", "version", name="uq_rule_set_version"),)
+
+    rule_set_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tax_year: Mapped[int] = mapped_column(SmallInteger, index=True)
+    taxpayer_category: Mapped[str] = mapped_column(String(30))  # SALARIED for this milestone
+    version: Mapped[int] = mapped_column(SmallInteger, default=1)
+    status: Mapped[RuleSetStatus] = mapped_column(pg_enum(RuleSetStatus, "rule_set_status"), default=RuleSetStatus.DRAFT)
+    effective_from: Mapped[date] = mapped_column(Date)
+    effective_to: Mapped[date] = mapped_column(Date)
+    rules: Mapped[dict] = mapped_column(JSONB)
+    source_reference: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ReturnDraft(Base):
+    """The values the taxpayer is still editing for a tax year (one per workspace)."""
+    __tablename__ = "return_drafts"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tax_year_workspaces.workspace_id", ondelete="CASCADE"), primary_key=True)
+    inputs: Mapped[dict] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class PreparedTaxReturn(Base):
+    """One calculated version of the return. Never overwritten: every calculation adds a new version."""
+    __tablename__ = "prepared_tax_returns"
+    __table_args__ = (UniqueConstraint("workspace_id", "version_number", name="uq_return_version"),)
+
+    return_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tax_year_workspaces.workspace_id", ondelete="CASCADE"))
+    version_number: Mapped[int] = mapped_column(SmallInteger)
+    return_status: Mapped[ReturnStatus] = mapped_column(pg_enum(ReturnStatus, "return_status"), default=ReturnStatus.DRAFT)
+    form_type: Mapped[str] = mapped_column(String(20), default="114(1)")
+    rule_set_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tax_rule_sets.rule_set_id"))
+    inputs: Mapped[dict] = mapped_column(JSONB)        # exact values used
+    computation: Mapped[dict] = mapped_column(JSONB)   # breakdown, reconciliation, issues, IRIS field mapping
+    taxable_income: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    tax_chargeable: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    tax_paid: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    balance_payable: Mapped[Decimal] = mapped_column(Numeric(18, 2))  # negative = refundable
+    unreconciled_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.user_id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    rule_set: Mapped[TaxRuleSet] = relationship()
+
+
+# ---------------------------------------------------------------- withholding tax data by CNIC (IRIS-style, DEMO)
+class FbrWithholdingDemo(Base):
+    """A small simulated copy of what FBR receives from withholding agents (employers, banks, mobile companies)
+    against a CNIC. FilerFlow has no access to real FBR data; this table stands in for it in demos."""
+    __tablename__ = "fbr_withholding_demo"
+
+    row_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    cnic: Mapped[str] = mapped_column(String(15), index=True)
+    tax_year: Mapped[int] = mapped_column(SmallInteger)
+    section: Mapped[str] = mapped_column(String(20))
+    withholding_agent: Mapped[str] = mapped_column(String(150))
+    agent_ntn: Mapped[str | None] = mapped_column(String(20))
+    description: Mapped[str] = mapped_column(String(200))
+    amount_paid: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    tax_deducted: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+
+
+class FetchedWithholding(Base):
+    """Withholding tax rows fetched for a taxpayer's tax year (copied, so later changes in the source never alter them)."""
+    __tablename__ = "fetched_withholdings"
+
+    fetched_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tax_year_workspaces.workspace_id", ondelete="CASCADE"), index=True)
+    section: Mapped[str] = mapped_column(String(20))
+    withholding_agent: Mapped[str] = mapped_column(String(150))
+    agent_ntn: Mapped[str | None] = mapped_column(String(20))
+    description: Mapped[str] = mapped_column(String(200))
+    amount_paid: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    tax_deducted: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    source: Mapped[str] = mapped_column(String(40), default="FBR withholding data (demo)")
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

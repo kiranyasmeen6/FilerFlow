@@ -33,8 +33,24 @@ class Settings(BaseSettings):
     tesseract_cmd: str = ""
     ocr_max_pdf_pages: int = 20
 
+    # Automatic checking: values read with at least this confidence are accepted without the taxpayer
+    # pressing 'Correct'. Lower ones are still used, and the document is listed as 'worth a look'.
+    auto_accept_confidence: float = 0.6
+
     # Tax years
     min_tax_year: int = 2026
+
+    # Password reset ("Forgot password?")
+    frontend_url: str = "http://localhost:5173"
+    password_reset_minutes: int = 30
+    # Email for reset links. Leave SMTP_HOST empty for demo mode (link shown on screen + printed in the terminal).
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    # Show the reset link on screen when email is not configured (local demo only; set false when deployed)
+    show_reset_link_in_app: bool = True
 
     # Comma-separated list of allowed frontend origins (CORS)
     cors_origins: str = "http://localhost:5173,https://localhost:5173,http://127.0.0.1:5173"

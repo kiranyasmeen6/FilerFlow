@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..audit import log_event
 from ..database import get_db
-from ..models import ProcessingStatus, TaxYearWorkspace, User, UserRole
+from ..models import PreparedTaxReturn, ProcessingStatus, TaxYearWorkspace, User, UserRole
 from ..schemas import TaxYearOption, WorkspaceIn, WorkspaceOut
 from ..security import require_roles
 from ..taxyear import allowed_tax_years, current_tax_year, tax_year_label, tax_year_period
@@ -15,13 +15,21 @@ router = APIRouter(prefix="/api/workspaces", tags=["Tax-year workspaces"])
 taxpayer_only = require_roles(UserRole.TAXPAYER)
 
 
-def to_out(ws: TaxYearWorkspace) -> WorkspaceOut:
+def to_out(ws: TaxYearWorkspace, db: Session | None = None) -> WorkspaceOut:
     start, end = tax_year_period(ws.tax_year)
     out = WorkspaceOut.model_validate(ws)
     out.label, out.period_start, out.period_end = tax_year_label(ws.tax_year), start, end
     out.document_count = len(ws.documents)
     out.awaiting_review_count = sum(d.processing_status == ProcessingStatus.AWAITING_REVIEW for d in ws.documents)
     out.reviewed_count = sum(d.processing_status == ProcessingStatus.REVIEWED for d in ws.documents)
+    if db is not None:
+        r = db.scalar(select(PreparedTaxReturn).where(PreparedTaxReturn.workspace_id == ws.workspace_id)
+                      .order_by(PreparedTaxReturn.version_number.desc()))
+        if r:
+            out.latest_return = {"return_id": str(r.return_id), "version_number": r.version_number,
+                                 "return_status": r.return_status.value, "balance_payable": str(r.balance_payable),
+                                 "tax_chargeable": str(r.tax_chargeable), "unreconciled_amount": str(r.unreconciled_amount),
+                                 "created_at": r.created_at.isoformat()}
     return out
 
 
@@ -45,7 +53,7 @@ def list_workspaces(user: User = Depends(taxpayer_only), db: Session = Depends(g
     rows = db.scalars(select(TaxYearWorkspace)
                       .where(TaxYearWorkspace.taxpayer_id == user.taxpayer_profile.taxpayer_id)
                       .order_by(TaxYearWorkspace.tax_year.desc())).all()
-    return [to_out(w) for w in rows]
+    return [to_out(w, db) for w in rows]
 
 
 @router.post("", response_model=WorkspaceOut, status_code=201)
@@ -67,4 +75,4 @@ def create_workspace(data: WorkspaceIn, user: User = Depends(taxpayer_only), db:
 
 @router.get("/{workspace_id}", response_model=WorkspaceOut)
 def get_workspace(workspace_id: uuid.UUID, user: User = Depends(taxpayer_only), db: Session = Depends(get_db)):
-    return to_out(get_owned_workspace(db, user, workspace_id))
+    return to_out(get_owned_workspace(db, user, workspace_id), db)

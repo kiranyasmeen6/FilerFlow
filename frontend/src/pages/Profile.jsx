@@ -82,7 +82,7 @@ export default function Profile() {
             <FormRow label="Address"><textarea rows={2} value={form.address} onChange={set('address')} /></FormRow>
           </>)}
           {isConsultant && (
-            <FormRow label="Professional information" hint="Qualifications, firm, registration numbers. An administrator checks this before you can take clients.">
+            <FormRow label="Professional information" hint="Short internal note. Your qualifications, licence numbers and certificates go on the My Verification page.">
               <textarea rows={4} value={form.professional_information} onChange={set('professional_information')} />
             </FormRow>
           )}

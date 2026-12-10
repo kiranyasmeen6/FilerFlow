@@ -229,6 +229,23 @@ Supabase dashboard > **Table Editor**: `users`, `taxpayer_profiles`, `tax_year_w
 Supabase dashboard > **Storage > filerflow-documents**: the files are stored as `.enc` files. If you download one it is
 unreadable, which proves the application-level AES-256 encryption.
 
+### Forgot password
+On the login page press **Forgot password?** and enter the email. FilerFlow creates a one-time reset link that
+expires after 30 minutes (only a SHA-256 hash of it is stored in the `password_reset_tokens` table).
+
+- **Demo mode (default):** no email server is configured, so the link is shown on screen under *Demo mode* and is
+  also printed in the backend terminal. Good for a local demo.
+- **Real emails with Gmail:** turn on 2-Step Verification on the Gmail account, create an **App Password**
+  (Google Account > Security > App passwords), then add to `backend/.env` and restart the backend:
+  ```
+  SMTP_HOST=smtp.gmail.com
+  SMTP_PORT=587
+  SMTP_USER=yourname@gmail.com
+  SMTP_PASSWORD=your16letterapppassword
+  SMTP_FROM=FilerFlow <yourname@gmail.com>
+  ```
+  When the app is deployed publicly, also set `SHOW_RESET_LINK_IN_APP=false`.
+
 ---
 
 ## Every day after the first setup
@@ -316,7 +333,8 @@ Document** with its included use cases, plus the supporting account and tax-year
 | UC-14 Extract financial information (OCR) | Status changes to *Please check values*; extracted fields and values |
 | FR-2.5 Show extracted data next to the document for verification | Review page: preview + confirm / edit / reject / add |
 | Integrity verification | **Check file is unchanged** gives MATCH; a tampered stored file gives MISMATCH |
+| FR-1.5 Password reset | Login > Forgot password? > reset link (expires in 30 minutes, works once) |
 | Audit trail | Admin > Audit log |
 
 Out of scope for this milestone (as agreed): tax calculation, AI income/expense classification, wealth
-reconciliation, consultant case review, payments, blockchain recording, password-reset email.
+reconciliation, consultant case review, payments, blockchain recording.

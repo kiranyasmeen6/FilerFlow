@@ -1,0 +1,72 @@
+/* Consultant verification, admin review and verified consultant directory. */
+.verified-badge { display: inline-flex; align-items: center; gap: .35rem; background: var(--ok-100); color: var(--ok-800); border: 1px solid #a9d3b8; border-radius: 999px; padding: .2rem .7rem .2rem .45rem; font-weight: 700; font-size: .9rem; white-space: nowrap; }
+.verified-badge svg { color: var(--ok-600); font-size: 1.25em; }
+.verified-badge.small { font-size: .75rem; padding: .05rem .5rem .05rem .3rem; vertical-align: middle; }
+
+.cv-status { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; padding: .9rem 1rem; border: 1px solid var(--grey-200); border-radius: var(--radius); background: #fff; margin-bottom: 1rem; }
+.cv-status .grow { flex: 1; min-width: 240px; }
+.cv-progress { height: 8px; background: var(--grey-100); border-radius: 99px; overflow: hidden; margin-top: .4rem; }
+.cv-progress > div { height: 100%; background: var(--ok-600); }
+
+.cv-steps { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.cv-steps button { font: inherit; border: 1px solid var(--grey-300); background: #fff; padding: .5rem .9rem; border-radius: var(--radius); cursor: pointer; display: inline-flex; gap: .45rem; align-items: center; }
+.cv-steps button.active { border-color: var(--brand-700); background: var(--brand-50); color: var(--brand-800); font-weight: 600; }
+.cv-steps .num { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--grey-200); display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; }
+.cv-steps .done .num { background: var(--ok-600); color: #fff; }
+
+.cv-req { list-style: none; padding: 0; margin: 0 0 1rem; }
+.cv-req li { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; border-bottom: 1px dotted var(--grey-200); }
+.cv-req .mark { width: 1.4rem; height: 1.4rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; flex-shrink: 0; background: var(--grey-200); color: var(--grey-700); }
+.cv-req .mark.ok { background: var(--ok-600); color: #fff; }
+.cv-req .mark.up { background: var(--blue); color: #fff; }
+
+.cv-upload { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .6rem 1rem; padding: 1rem; border: 1px dashed var(--brand-600); background: var(--brand-50); border-radius: var(--radius); margin-bottom: 1rem; }
+.cv-upload label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .2rem; }
+.cv-upload .full { grid-column: 1 / -1; }
+
+.cv-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cv-chips label { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--grey-300); border-radius: 99px; padding: .2rem .7rem; cursor: pointer; background: #fff; font-weight: 400; }
+.cv-chips label.on { background: var(--brand-50); border-color: var(--brand-600); color: var(--brand-800); }
+.cv-chips input { width: auto; margin: 0; }
+
+.cv-declaration { background: var(--grey-50); border: 1px solid var(--grey-200); padding: .9rem 1rem; border-radius: var(--radius); }
+.cv-declaration label { display: flex; gap: .6rem; align-items: flex-start; font-weight: 600; margin-top: .6rem; }
+.cv-declaration input { width: auto; margin-top: .3rem; }
+
+.cv-preview { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+.cv-preview iframe { width: 100%; border: 1px solid var(--grey-300); }
+.cv-preview img { max-width: 100%; border: 1px solid var(--grey-300); }
+
+.cv-review { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.2fr); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .cv-review { grid-template-columns: 1fr; } }
+.cv-doc { border: 1px solid var(--grey-200); border-radius: var(--radius); padding: .7rem .9rem; margin-bottom: .6rem; background: #fff; cursor: pointer; }
+.cv-doc.sel { border-color: var(--brand-700); box-shadow: 0 0 0 2px var(--brand-100); }
+.cv-doc-head { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+.cv-checklist label { display: flex; gap: .6rem; align-items: flex-start; padding: .35rem 0; font-weight: 400; }
+.cv-checklist input { width: auto; margin-top: .3rem; }
+.cv-decision { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+
+.cv-directory { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: .8rem; }
+.cv-card { display: flex; gap: .9rem; padding: 1rem; border: 1px solid var(--grey-200); border-radius: var(--radius); background: #fff; color: inherit; text-decoration: none; }
+.cv-card:hover { border-color: var(--brand-600); box-shadow: 0 2px 8px #0d3b7322; }
+.cv-card-name { font-weight: 700; font-size: 1.05rem; display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.cv-tags { margin-top: .3rem; }
+.cv-avatar { width: 3rem; height: 3rem; border-radius: 50%; background: var(--brand-700); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.cv-avatar.big { width: 4.5rem; height: 4.5rem; font-size: 1.5rem; }
+
+.cv-public-head { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.cv-public-head h2 { font-size: 1.4rem; }
+.cv-id { margin-left: .7rem; font-size: .9rem; color: var(--grey-700); }
+.cv-trust { background: var(--ok-100); border: 1px solid #a9d3b8; border-radius: var(--radius); padding: .7rem 1rem; margin-bottom: 1rem; }
+.cv-trust h3 { margin: 0 0 .3rem; font-size: 1rem; color: var(--ok-800); }
+.cv-trust ul { margin: 0 0 .4rem; padding-left: 0; list-style: none; }
+.cv-trust li::before { content: '✓ '; color: var(--ok-600); font-weight: 700; }
+.cv-facts { border-collapse: collapse; width: 100%; max-width: 720px; margin-bottom: 1rem; }
+.cv-facts th { text-align: left; width: 260px; padding: .4rem .6rem .4rem 0; color: var(--grey-700); font-weight: 600; vertical-align: top; }
+.cv-facts td { padding: .4rem 0; border-bottom: 1px dotted var(--grey-200); }
+.cv-bio { white-space: pre-wrap; max-width: 720px; }
+.cv-filters { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.cv-filters input, .cv-filters select { width: auto; min-width: 200px; }
+.cv-checkid { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.cv-checkid input { width: 180px; text-transform: uppercase; }
+.cv-safety { margin: .5rem 0 0; padding-left: 1.2rem; }

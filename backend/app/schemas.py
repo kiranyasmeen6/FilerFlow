@@ -82,6 +82,21 @@ class TokenOut(BaseModel):
     user: UserOut
 
 
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+
+class ForgotPasswordOut(BaseModel):
+    message: str
+    email_sent: bool = False
+    demo_reset_link: str | None = None  # only in demo mode (no email server configured)
+
+
+class ResetPasswordIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    new_password: str = Field(min_length=8, max_length=72)
+
+
 class ChangePasswordIn(BaseModel):
     current_password: str
     new_password: str = Field(min_length=8, max_length=72)
@@ -160,6 +175,7 @@ class WorkspaceOut(ORM):
     document_count: int = 0
     awaiting_review_count: int = 0
     reviewed_count: int = 0
+    latest_return: dict | None = None  # {return_id, version_number, return_status, balance_payable, unreconciled_amount}
 
 
 class TaxYearOption(BaseModel):
