@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     # pressing 'Correct'. Lower ones are still used, and the document is listed as 'worth a look'.
     auto_accept_confidence: float = 0.6
 
+    # M4 tax rules: a rule set typed in by one Admin must be approved by a different person (another Admin or a
+    # verified tax consultant). Set to false only for a one-person demo, so the same Admin can approve.
+    rules_need_second_person: bool = True
+
     # Tax years
     min_tax_year: int = 2026
 

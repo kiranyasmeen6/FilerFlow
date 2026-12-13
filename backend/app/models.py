@@ -259,7 +259,10 @@ class PasswordResetToken(Base):
 
 # ---------------------------------------------------------------- 4. tax rules and prepared returns (M4/M5)
 class RuleSetStatus(str, enum.Enum):
+    # DRAFT (Admin is typing) -> SUBMITTED (waiting for a second person to check) -> APPROVED (used by the engine)
+    # -> RETIRED (a newer approved version replaced it). A checker can send a SUBMITTED set back to DRAFT.
     DRAFT = "DRAFT"
+    SUBMITTED = "SUBMITTED"
     APPROVED = "APPROVED"
     RETIRED = "RETIRED"
 
@@ -290,6 +293,15 @@ class TaxRuleSet(Base):
     source_reference: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # who entered, sent and checked the rules (empty for the rules seeded at start-up)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.user_id"))
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submitted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.user_id"))
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.user_id"))
+    change_note: Mapped[str | None] = mapped_column(Text)    # what changed and why (written by the Admin)
+    checker_note: Mapped[str | None] = mapped_column(Text)   # checker's note on approval or when sending back
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ReturnDraft(Base):

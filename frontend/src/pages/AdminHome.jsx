@@ -4,20 +4,20 @@ import { api, fmtDate, fmtDateTime } from '../api'
 import { useAuth } from '../auth'
 import { Alert, Panel } from '../components/ui'
 import { ConsultantQueue } from './AdminConsultants'
+import TaxRulesManager from './TaxRules'
 
 export default function AdminHome() {
   const { me } = useAuth()
   const [stats, setStats] = useState(null)
   const [users, setUsers] = useState([])
   const [events, setEvents] = useState([])
-  const [rules, setRules] = useState([])
   const [tab, setTab] = useState('users')
   const [error, setError] = useState('')
 
   const load = async () => {
     try {
-      const [s, u, e, r] = await Promise.all([api('/admin/stats'), api('/admin/users'), api('/admin/audit-events'), api('/tax-rules')])
-      setStats(s); setUsers(u); setEvents(e); setRules(r)
+      const [s, u, e] = await Promise.all([api('/admin/stats'), api('/admin/users'), api('/admin/audit-events')])
+      setStats(s); setUsers(u); setEvents(e)
     } catch (err) { setError(err.message) }
   }
   useEffect(() => { load() }, [])
@@ -71,23 +71,7 @@ export default function AdminHome() {
           </div>
         </Panel>
       ) : tab === 'rules' ? (
-        <Panel title="Tax rules (salaried individuals)">
-          <p className="hint">Rules are stored as versioned data for each tax year. The calculation always uses the latest approved version and records which version it used.</p>
-          {rules.map((r) => (
-            <div key={r.rule_set_id} className="rule-card">
-              <h3>Tax Year {r.tax_year} · version {r.version} <span className={`badge badge-${r.status === 'APPROVED' ? 'green' : 'grey'}`}>{r.status}</span></h3>
-              <div className="muted">Effective {fmtDate(r.effective_from)} to {fmtDate(r.effective_to)}. {r.source_reference}</div>
-              <table className="grid" style={{ marginTop: '.5rem' }}>
-                <thead><tr><th className="num">Taxable income from</th><th className="num">To</th><th className="num">Fixed tax</th><th className="num">Rate on amount above "from"</th></tr></thead>
-                <tbody>{r.rules.slabs.map((s, i) => (
-                  <tr key={i}><td className="num">{Number(s.from).toLocaleString()}</td><td className="num">{s.to === null ? 'and above' : Number(s.to).toLocaleString()}</td>
-                    <td className="num">{Number(s.fixed).toLocaleString()}</td><td className="num">{(Number(s.rate) * 100).toFixed(0)}%</td></tr>))}</tbody>
-              </table>
-              <div className="hint">Surcharge: {r.rules.surcharge ? `${Number(r.rules.surcharge.rate) * 100}% of tax when taxable income is above ${Number(r.rules.surcharge.income_above).toLocaleString()}` : 'none for salaried persons'} ·
-                Medical allowance exempt up to {Number(r.rules.medical_allowance_exempt_pct_of_basic) * 100}% of basic · Bank profit final tax {Number(r.rules.profit_on_debt_final_rate) * 100}%</div>
-            </div>
-          ))}
-        </Panel>
+        <TaxRulesManager />
       ) : (
         <Panel title="Latest 200 audit events">
           <div className="table-wrap">

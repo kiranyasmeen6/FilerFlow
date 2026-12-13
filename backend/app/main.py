@@ -9,9 +9,10 @@ from . import consultant_models, models  # noqa: F401  (registers tables)
 from .config import get_settings
 from .crypto import _key
 from .database import Base, SessionLocal, engine
+from .db_upgrade import upgrade as upgrade_database
 from .models import FinancialDocument, ProcessingStatus
 from .ocr.reader import tesseract_version
-from .routers import admin, auth, consultants, documents, profile, tax_return, workspaces
+from .routers import admin, auth, consultants, documents, profile, tax_return, tax_rules, workspaces
 from .tax.fbr_demo import seed_fbr_demo
 from .tax.rules_seed import seed_tax_rules
 from .storage import get_storage
@@ -25,6 +26,7 @@ log = logging.getLogger("filerflow")
 async def lifespan(app: FastAPI):
     _key()  # fail fast if the encryption key is missing or wrong
     Base.metadata.create_all(bind=engine)  # creates tables on first run
+    upgrade_database(engine)  # adds new columns / enum values to tables made by earlier versions
     with SessionLocal() as db:  # jobs interrupted by a restart can be retried by the user
         db.execute(update(FinancialDocument)
                    .where(FinancialDocument.processing_status.in_([ProcessingStatus.PROCESSING, ProcessingStatus.UPLOADED]))
@@ -68,7 +70,7 @@ async def security_headers(request, call_next):
     return response
 
 
-for r in (auth.router, profile.router, workspaces.router, documents.router, tax_return.router, admin.router,
+for r in (auth.router, profile.router, workspaces.router, documents.router, tax_rules.router, tax_return.router, admin.router,
           consultants.me_router, consultants.public_router, consultants.admin_router):
     app.include_router(r)
 

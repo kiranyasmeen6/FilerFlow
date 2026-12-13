@@ -38,6 +38,7 @@ export default function Form114() {
         <span className="crumb"><Link to="/">My Tax Years</Link> › <Link to={`/tax-year/${r.workspace_id}`}>Tax Year {r.tax_year}</Link> › <Link to={`/tax-year/${r.workspace_id}/return`}>Tax return</Link> › Form 114(1) v{r.version_number}</span>
       </div>
       <div className="no-print"><Steps current={3} /></div>
+      {r.rules_updated && r.is_latest && <Alert type="warn">{t('The tax rules for this year were updated after this form was prepared. ', 'اس فارم کے بعد اس سال کے ٹیکس قواعد بدل گئے ہیں۔ ')}<Link to={`/tax-year/${r.workspace_id}/return`}>{t('Calculate again', 'دوبارہ حساب لگائیں')}</Link>{t(' to use the newest rules.', '')}</Alert>}
       {!r.is_latest && <Alert type="info">This is an older version (v{r.version_number}). <Link to={`/tax-year/${r.workspace_id}/return`}>Open the tax return</Link> to see the latest one.</Alert>}
       <div className={`result-card no-print ${bal > 0 ? 'pay' : ''}`}>
         <div>

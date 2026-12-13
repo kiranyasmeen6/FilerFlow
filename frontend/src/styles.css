@@ -569,3 +569,14 @@ html.lang-ur .next-action-label { text-transform: none; font-size: .95rem; }
 .result-card .sub { color: var(--grey-700); }
 .did-list { margin: .3rem 0 0; padding-left: 1.1rem; }
 .did-list li { margin: .25rem 0; }
+
+/* M4 tax rules: Admin enters, a second person checks and approves */
+.rate-input { width: 5.5rem; text-align: right; }
+.rules-table input.money-input { width: 9rem; text-align: right; }
+.rules-slab-actions { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: .5rem; }
+.rules-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin: .8rem 0 1rem; }
+.rules-start { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: .6rem 0 1rem; }
+.rules-start select { margin-left: .4rem; }
+.rules-check .sub-title { margin-top: .8rem; }
+td.rules-up { color: var(--red, #b42318); font-weight: 600; }
+td.rules-down { color: var(--ok-800, #1d6b3a); font-weight: 600; }

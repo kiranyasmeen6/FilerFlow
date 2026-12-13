@@ -17,6 +17,7 @@ import ResetPassword from './pages/ResetPassword'
 import ConsultantVerification from './pages/ConsultantVerification'
 import AdminConsultantReview from './pages/AdminConsultants'
 import Consultants, { ConsultantPublicPage } from './pages/Consultants'
+import TaxRulesManager from './pages/TaxRules'
 
 function Protected({ roles, children }) {
   const { me, loading } = useAuth()
@@ -50,6 +51,7 @@ export default function App() {
       <Route path="/consultants" element={<Protected><Consultants /></Protected>} />
       <Route path="/consultants/:consultantId" element={<Protected><ConsultantPublicPage /></Protected>} />
       <Route path="/admin/consultants/:userId" element={<Protected roles={['ADMIN']}><AdminConsultantReview /></Protected>} />
+      <Route path="/tax-rules" element={<Protected roles={['CONSULTANT', 'ADMIN']}><div className="page-title"><h1>Tax rules</h1><span className="crumb">Home / Tax rules</span></div><TaxRulesManager /></Protected>} />
       <Route path="/profile" element={<Protected><Profile /></Protected>} />
       <Route path="/help" element={<Protected><Help /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
