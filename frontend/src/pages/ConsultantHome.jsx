@@ -30,6 +30,11 @@ export default function ConsultantHome() {
           )}
         </Panel>
       )}
+      {s?.badge_active && (
+        <Panel title="Check tax rules" actions={<Link className="btn btn-small" to="/tax-rules">Open tax rules</Link>}>
+          <p style={{ margin: 0 }}>The administrator types each year's tax slabs from the Finance Act. As a verified consultant you can compare them with the official table and approve them, or send them back, before taxpayers use them.</p>
+        </Panel>
+      )}
       <Panel title="Client cases">
         <p className="empty">When taxpayers share their tax year with you, their cases will appear here. Only verified consultants can receive cases. Case review, comments and decisions are part of the next release.</p>
       </Panel>

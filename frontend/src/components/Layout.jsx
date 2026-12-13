@@ -73,7 +73,7 @@ export default function Layout({ children }) {
 
   const menu = [
     { to: '/', label: role === 'TAXPAYER' ? t('My Tax Years', 'میرے ٹیکس سال') : role === 'ADMIN' ? t('Admin Dashboard', 'ایڈمن ڈیش بورڈ') : t('Consultant Home', 'کنسلٹنٹ ہوم'), icon: '▦' },
-    ...(role === 'CONSULTANT' ? [{ to: '/verification', label: t('My Verification', 'میری تصدیق'), icon: '✔' }] : []),
+    ...(role === 'CONSULTANT' ? [{ to: '/verification', label: t('My Verification', 'میری تصدیق'), icon: '✔' }, { to: '/tax-rules', label: t('Check Tax Rules', 'ٹیکس قواعد کی جانچ'), icon: '§' }] : []),
     ...(role !== 'CONSULTANT' ? [{ to: '/consultants', label: t('Verified Consultants', 'تصدیق شدہ کنسلٹنٹس'), icon: '✔' }] : []),
     { to: '/profile', label: t('My Profile', 'میری پروفائل'), icon: '☺' },
     { to: '/help', label: t('Help & Guide', 'مدد اور رہنمائی'), icon: '?' },

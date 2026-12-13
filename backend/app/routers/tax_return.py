@@ -306,13 +306,9 @@ def get_return(return_id: uuid.UUID, user: User = Depends(taxpayer_only), db: Se
         "taxpayer": {"name": user.full_name, "cnic": tp.taxpayer_identification_number, "address": tp.address,
                      "contact": tp.contact_information, "email": user.email, "category": tp.taxpayer_category},
         "rule_set": rules_out(r.rule_set), "computation": r.computation,
+        # the Admin approved newer rules for this year after this version was calculated: calculate again
+        "rules_updated": r.rule_set.status == RuleSetStatus.RETIRED,
     }
 
 
-@router.get("/tax-rules")
-def list_rules(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Approved tax rule sets (all logged-in users may read the official slabs)."""
-    q = select(TaxRuleSet).order_by(TaxRuleSet.tax_year, TaxRuleSet.version)
-    if user.role != UserRole.ADMIN:
-        q = q.where(TaxRuleSet.status == RuleSetStatus.APPROVED)
-    return [rules_out(rs) for rs in db.scalars(q).all()]
+# The list of tax rule sets (GET /api/tax-rules) and the Admin's enter / check / approve steps are in tax_rules.py (M4).
